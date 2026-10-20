@@ -14,10 +14,22 @@ local OrionLib = {
 		Default = {
 			Main = Color3.fromRGB(25, 25, 25),
 			Second = Color3.fromRGB(32, 32, 32),
+
 			Stroke = Color3.fromRGB(60, 60, 60),
 			Divider = Color3.fromRGB(60, 60, 60),
+
 			Text = Color3.fromRGB(240, 240, 240),
-			TextDark = Color3.fromRGB(150, 150, 150)
+			TextDark = Color3.fromRGB(150, 150, 150),
+
+			CloseButton = Color3.fromRGB(255, 75, 75),
+			MinimizeButton = Color3.fromRGB(255, 220, 0),
+
+			Toggle = Color3.fromRGB(9, 99, 195),
+			Slider = Color3.fromRGB(9, 149, 98),
+
+			SearchBox = Color3.fromRGB(20, 20, 20),
+
+			Icon = Color3.fromRGB(240, 240, 240)
 		}
 	},
 	SelectedTheme = "Default",
@@ -193,21 +205,63 @@ local function ReturnProperty(Object)
 	end   
 end
 
-local function AddThemeObject(Object, Type)
+local function AddThemeObject(Object, Type, Property)
 	if not OrionLib.ThemeObjects[Type] then
 		OrionLib.ThemeObjects[Type] = {}
-	end    
-	table.insert(OrionLib.ThemeObjects[Type], Object)
-	Object[ReturnProperty(Object)] = OrionLib.Themes[OrionLib.SelectedTheme][Type]
+	end
+
+	table.insert(
+		OrionLib.ThemeObjects[Type],
+		{
+			Object = Object,
+			Property = Property
+		}
+	)
+
+	local Prop =
+		Property or ReturnProperty(Object)
+
+	if Prop and OrionLib.Themes[OrionLib.SelectedTheme][Type] then
+		Object[Prop] =
+			OrionLib.Themes[
+				OrionLib.SelectedTheme
+			][Type]
+	end
+
 	return Object
-end    
+end
 
 local function SetTheme()
-	for Name, Type in pairs(OrionLib.ThemeObjects) do
-		for _, Object in pairs(Type) do
-			Object[ReturnProperty(Object)] = OrionLib.Themes[OrionLib.SelectedTheme][Name]
-		end    
-	end    
+	local Theme =
+		OrionLib.Themes[
+			OrionLib.SelectedTheme
+		]
+
+	for ThemeKey, Objects in pairs(
+		OrionLib.ThemeObjects
+	) do
+
+		local Value =
+			Theme[ThemeKey]
+
+		if Value then
+			for _, Entry in pairs(
+				Objects
+			) do
+
+				local Object =
+					Entry.Object
+
+				local Prop =
+					Entry.Property
+					or ReturnProperty(Object)
+
+				if Object and Prop then
+					Object[Prop] = Value
+				end
+			end
+		end
+	end
 end
 
 local function PackColor(Color)
@@ -743,52 +797,7 @@ local function Color3ToHex(col)
     )
 end
 
----------------------------------------------------------------------
--- THEME STORAGE
----------------------------------------------------------------------
-
-OrionLib.Themes = {
-    Default = {
-        Main = Color3.fromRGB(25,25,25),
-        Second = Color3.fromRGB(32,32,32),
-        Stroke = Color3.fromRGB(60,60,60),
-        Divider = Color3.fromRGB(60,60,60),
-        Text = Color3.fromRGB(240,240,240),
-        TextDark = Color3.fromRGB(150,150,150)
-    }
-}
-
-OrionLib.SelectedTheme = "Default"
 OrionLib.ThemeObjects = OrionLib.ThemeObjects or {}
-
----------------------------------------------------------------------
--- REGISTER THEME OBJECT
----------------------------------------------------------------------
-
-function OrionLib:AddThemeObject(obj, key)
-    if not obj then
-        return nil
-    end
-
-    OrionLib.ThemeObjects[key] =
-        OrionLib.ThemeObjects[key] or {}
-
-    table.insert(
-        OrionLib.ThemeObjects[key],
-        obj
-    )
-
-    local prop = ReturnProperty(obj)
-
-    local theme =
-        OrionLib.Themes[OrionLib.SelectedTheme]
-
-    if prop and theme and theme[key] then
-        obj[prop] = theme[key]
-    end
-
-    return obj
-end
 
 ---------------------------------------------------------------------
 -- APPLY THEME
@@ -796,42 +805,57 @@ end
 
 function OrionLib:ApplyTheme()
 
-    pcall(function()
-        OrionLib:UpdateGlobalSearch()
-    end)
+	pcall(function()
+		OrionLib:UpdateGlobalSearch()
+	end)
 
-    local theme =
-        OrionLib.Themes[OrionLib.SelectedTheme]
+	local theme =
+		OrionLib.Themes[
+			OrionLib.SelectedTheme
+		]
 
-    if not theme then
-        return
-    end
+	if not theme then
+		return
+	end
 
-    for key, objects in pairs(OrionLib.ThemeObjects) do
+	for key, objects in pairs(
+		OrionLib.ThemeObjects
+	) do
 
-        local color = theme[key]
+		local color =
+			theme[key]
 
-        if color then
+		if color then
 
-            for i = #objects, 1, -1 do
+			for i = #objects, 1, -1 do
 
-                local obj = objects[i]
+				local entry =
+					objects[i]
 
-                if not obj or obj.Parent == nil then
-                    table.remove(objects, i)
-                else
-                    local prop = ReturnProperty(obj)
+				local obj =
+					entry.Object
 
-                    if prop then
-                        obj[prop] = color
-                    end
-                end
+				local prop =
+					entry.Property
+					or ReturnProperty(obj)
 
-            end
+				if not obj
+				or obj.Parent == nil then
 
-        end
+					table.remove(
+						objects,
+						i
+					)
 
-    end
+				elseif prop then
+
+					obj[prop] =
+						color
+
+				end
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------
@@ -952,6 +976,11 @@ function OrionLib:CreateGlobalSearch(parent)
     GS.TextXAlignment = Enum.TextXAlignment.Left
     GS.BackgroundColor3 = OrionLib.Themes[OrionLib.SelectedTheme].Main
     GS.Parent = parent
+    AddThemeObject(
+	    GS,
+	    "SearchBox",
+	    "BackgroundColor3"
+    )
 
     SetChildren(GS, {
         MakeElement("Padding", 0, 10, 0, 0),
@@ -976,7 +1005,8 @@ function OrionLib:UpdateGlobalSearch()
     local theme = OrionLib.Themes[OrionLib.SelectedTheme]
     OrionLib.GlobalSearch.PlaceholderColor3 = theme.Text
     OrionLib.GlobalSearch.TextColor3 = theme.Text
-    OrionLib.GlobalSearch.BackgroundColor3 = theme.Main
+    OrionLib.GlobalSearch.BackgroundColor3 =
+        theme.SearchBox
 end
 
 local function GetSearchText(obj)
@@ -1192,21 +1222,29 @@ function OrionLib:MakeWindow(WindowConfig)
         Position = UDim2.new(0.5, 0, 0, 0),
         BackgroundTransparency = 1
     }), {
-        AddThemeObject(SetProps(MakeElement("Image", "rbxassetid://7072725342"), {
-            Position = UDim2.new(0, 9, 0, 6),
-            Size = UDim2.new(0, 18, 0, 18)
-        }), "Text")
+        AddThemeObject(
+            SetProps(MakeElement("Image", "rbxassetid://7072725342"), {
+                Position = UDim2.new(0, 9, 0, 6),
+                Size = UDim2.new(0, 18, 0, 18)
+            }),
+            "CloseButton",
+            "ImageColor3"
+        )
     })
 
     local MinimizeBtn = SetChildren(SetProps(MakeElement("Button"), {
         Size = UDim2.new(0.5, 0, 1, 0),
         BackgroundTransparency = 1
     }), {
-        AddThemeObject(SetProps(MakeElement("Image", "rbxassetid://7072719338"), {
-            Position = UDim2.new(0, 9, 0, 6),
-            Size = UDim2.new(0, 18, 0, 18),
-            Name = "Ico"
-        }), "Text")
+        AddThemeObject(
+            SetProps(MakeElement("Image", "rbxassetid://7072719338"), {
+                Position = UDim2.new(0, 9, 0, 6),
+                Size = UDim2.new(0, 18, 0, 18),
+                Name = "Ico"
+            }),
+            "MinimizeButton",
+            "ImageColor3"
+        )
     })
 
     local DragPoint = SetProps(MakeElement("TFrame"), {
@@ -1350,7 +1388,6 @@ function OrionLib:MakeWindow(WindowConfig)
 			SearchResultsContainer.UIListLayout.AbsoluteContentSize.Y + 30
 		)
 	end)
-
 ---------------------------------------------------------------------
 -- ReScale (Bottom-right resize handle)
 ---------------------------------------------------------------------
@@ -1381,7 +1418,11 @@ function OrionLib:MakeWindow(WindowConfig)
 	ResizeIcon.Size = UDim2.new(0, 14, 0, 14)
 	ResizeIcon.Position = UDim2.new(0.5, -7, 0.5, -7)
 	ResizeIcon.ImageTransparency = 0.25
-	ResizeIcon.ImageColor3 = OrionLib.Themes[OrionLib.SelectedTheme].TextDark
+	AddThemeObject(
+	    ResizeIcon,
+	    "Icon",
+	    "ImageColor3"
+    )
 	ResizeIcon.ZIndex = 21
 
 	AddConnection(ResizeHandle.InputBegan, function(input)
@@ -1878,9 +1919,11 @@ end)
 
                 RegisterAnimatedElement(ButtonFrame)
 
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Button",
 						Name = ButtonConfig.Name,
 						Tab = TabConfig.Name,
@@ -1890,7 +1933,12 @@ end)
 						Create = function(parent)
 							return GetElements(parent):AddButton(ButtonConfig)
 						end
-					})
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
 				end
 				AddConnection(Click.MouseEnter, function()
 					TweenService:Create(ButtonFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 3)}):Play()
@@ -1922,7 +1970,8 @@ end)
 				ToggleConfig.Name = ToggleConfig.Name or "Toggle"
 				ToggleConfig.Default = ToggleConfig.Default or false
 				ToggleConfig.Callback = ToggleConfig.Callback or function() end
-				ToggleConfig.Color = ToggleConfig.Color or Color3.fromRGB(9, 99, 195)
+                local CustomColor =
+                    ToggleConfig.Color
 				ToggleConfig.Flag = ToggleConfig.Flag or nil
 				ToggleConfig.Save = ToggleConfig.Save or false
 
@@ -1932,13 +1981,24 @@ end)
 					Size = UDim2.new(1, 0, 1, 0)
 				})
 
-				local ToggleBox = SetChildren(SetProps(MakeElement("RoundFrame", ToggleConfig.Color, 0, 4), {
-					Size = UDim2.new(0, 24, 0, 24),
-					Position = UDim2.new(1, -24, 0.5, 0),
-					AnchorPoint = Vector2.new(0.5, 0.5)
-				}), {
+                local ToggleBox = SetChildren(SetProps(MakeElement(
+                    "RoundFrame",
+                    CustomColor
+                    or OrionLib.Themes[
+                        OrionLib.SelectedTheme
+                    ].Toggle,
+                    0,
+                    4
+                ), {
+                    Size = UDim2.new(0, 24, 0, 24),
+                    Position = UDim2.new(1, -24, 0.5, 0),
+                    AnchorPoint = Vector2.new(0.5, 0.5)
+                }), {
 					SetProps(MakeElement("Stroke"), {
-						Color = ToggleConfig.Color,
+						Color = CustomColor
+							or OrionLib.Themes[
+								OrionLib.SelectedTheme
+							].Toggle,
 						Name = "Stroke",
 						Transparency = 0.5
 					}),
@@ -1950,6 +2010,19 @@ end)
 						Name = "Ico"
 					}),
 				})
+				if not CustomColor then
+					AddThemeObject(
+						ToggleBox,
+						"Toggle",
+						"BackgroundColor3"
+					)
+
+					AddThemeObject(
+						ToggleBox.Stroke,
+						"Toggle",
+						"Color"
+					)
+				end
 
 				local ToggleFrame = AddThemeObject(SetChildren(SetProps(MakeElement("RoundFrame", Color3.fromRGB(255, 255, 255), 0, 5), {
 					Size = UDim2.new(1, 0, 0, 38),
@@ -1968,60 +2041,91 @@ end)
 
                 RegisterAnimatedElement(ToggleFrame)
 
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Toggle",
 						Name = ToggleConfig.Name,
 						Tab = TabConfig.Name,
 						Config = ToggleConfig,
-                        Control = Toggle,
+						Control = Toggle,
 						Object = ToggleFrame,
 						Parent = ItemParent,
-                        Create = function(parent)
-                            local cfg = table.clone(ToggleConfig)
+						Create = function(parent)
+							local cfg = table.clone(ToggleConfig)
 
-                            cfg.Default = Toggle.Value
-                            cfg.Callback = ToggleConfig.Callback
+							cfg.Default = Toggle.Value
+							cfg.Callback = ToggleConfig.Callback
 
-                            return GetElements(parent):AddToggle(cfg)
-                        end
-					})
+							return GetElements(parent):AddToggle(cfg)
+						end
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
 				end
 
-				function Toggle:Set(Value)
-					Toggle.Value = Value
-					TweenService:Create(ToggleBox, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Toggle.Value and ToggleConfig.Color or OrionLib.Themes.Default.Divider}):Play()
-					TweenService:Create(ToggleBox.Stroke, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Color = Toggle.Value and ToggleConfig.Color or OrionLib.Themes.Default.Stroke}):Play()
-					TweenService:Create(ToggleBox.Ico, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageTransparency = Toggle.Value and 0 or 1, Size = Toggle.Value and UDim2.new(0, 20, 0, 20) or UDim2.new(0, 8, 0, 8)}):Play()
-					ToggleConfig.Callback(Toggle.Value)
-				end    
+				AddConnection(Click.MouseButton2Click, function()
+					if not SearchEntry then
+						return
+					end
+                end)
 
-				Toggle:Set(Toggle.Value)
+                function Toggle:Set(Value)
+                    Toggle.Value = Value
 
-				AddConnection(Click.MouseEnter, function()
-					TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 3)}):Play()
-				end)
+                    local ThemeToggle =
+                        CustomColor
+                        or OrionLib.Themes[
+                            OrionLib.SelectedTheme
+                        ].Toggle
 
-				AddConnection(Click.MouseLeave, function()
-					TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = OrionLib.Themes[OrionLib.SelectedTheme].Second}):Play()
-				end)
+                    TweenService:Create(ToggleBox, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                        BackgroundColor3 = Toggle.Value and ThemeToggle or OrionLib.Themes[OrionLib.SelectedTheme].Divider
+                    }):Play()
 
-				AddConnection(Click.MouseButton1Up, function()
-					TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 3)}):Play()
-					SaveCfg(game.GameId)
-					Toggle:Set(not Toggle.Value)
-				end)
+                    TweenService:Create(ToggleBox.Stroke, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                        Color = Toggle.Value and ThemeToggle or OrionLib.Themes[OrionLib.SelectedTheme].Stroke
+                    }):Play()
 
-				AddConnection(Click.MouseButton1Down, function()
-					TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 6, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 6, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 6)}):Play()
-				end)
+                    TweenService:Create(ToggleBox.Ico, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                        ImageTransparency = Toggle.Value and 0 or 1,
+                        Size = Toggle.Value and UDim2.new(0, 20, 0, 20) or UDim2.new(0, 8, 0, 8)
+                    }):Play()
 
-				if ToggleConfig.Flag then
-					OrionLib.Flags[ToggleConfig.Flag] = Toggle
-				end	
-				return Toggle
-			end  
+                    ToggleConfig.Callback(Toggle.Value)
+                end
+
+                Toggle:Set(Toggle.Value)
+
+                AddConnection(Click.MouseEnter, function()
+                    TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 3)}):Play()
+                end)
+
+                AddConnection(Click.MouseLeave, function()
+                    TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = OrionLib.Themes[OrionLib.SelectedTheme].Second}):Play()
+                end)
+
+                AddConnection(Click.MouseButton1Up, function()
+                    TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 3, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 3)}):Play()
+                    SaveCfg(game.GameId)
+                    Toggle:Set(not Toggle.Value)
+                end)
+
+                AddConnection(Click.MouseButton1Down, function()
+                    TweenService:Create(ToggleFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(OrionLib.Themes[OrionLib.SelectedTheme].Second.R * 255 + 6, OrionLib.Themes[OrionLib.SelectedTheme].Second.G * 255 + 6, OrionLib.Themes[OrionLib.SelectedTheme].Second.B * 255 + 6)}):Play()
+                end)
+
+                if ToggleConfig.Flag then
+                    OrionLib.Flags[ToggleConfig.Flag] = Toggle
+                end
+
+                return Toggle
+            end
 			function ElementFunction:AddSlider(SliderConfig)
 				SliderConfig = SliderConfig or {}
 				SliderConfig.Name = SliderConfig.Name or "Slider"
@@ -2031,18 +2135,28 @@ end)
 				SliderConfig.Default = SliderConfig.Default or 50
 				SliderConfig.Callback = SliderConfig.Callback or function() end
 				SliderConfig.ValueName = SliderConfig.ValueName or ""
-				SliderConfig.Color = SliderConfig.Color or Color3.fromRGB(9, 149, 98)
+                local CustomSliderColor =
+                    SliderConfig.Color
+
 				SliderConfig.Flag = SliderConfig.Flag or nil
 				SliderConfig.Save = SliderConfig.Save or false
-
 				local Slider = {Value = SliderConfig.Default, Save = SliderConfig.Save}
 				local Dragging = false
 
-				local SliderDrag = SetChildren(SetProps(MakeElement("RoundFrame", SliderConfig.Color, 0, 5), {
+				local SliderDrag = SetChildren(SetProps(MakeElement(
+					"RoundFrame",
+					CustomSliderColor
+					or OrionLib.Themes[
+						OrionLib.SelectedTheme
+					].Slider,
+					0,
+					5
+				), {
 					Size = UDim2.new(0, 0, 1, 0),
 					BackgroundTransparency = 0.3,
 					ClipsDescendants = true
 				}), {
+
 					AddThemeObject(SetProps(MakeElement("Label", "value", 13), {
 						Size = UDim2.new(1, -12, 0, 14),
 						Position = UDim2.new(0, 12, 0, 6),
@@ -2051,14 +2165,31 @@ end)
 						TextTransparency = 0
 					}), "Text")
 				})
-
-				local SliderBar = SetChildren(SetProps(MakeElement("RoundFrame", SliderConfig.Color, 0, 5), {
+				if not CustomSliderColor then
+					AddThemeObject(
+						SliderDrag,
+						"Slider",
+						"BackgroundColor3"
+					)
+				end
+				local SliderBar = SetChildren(SetProps(MakeElement(
+					"RoundFrame",
+					CustomSliderColor
+					or OrionLib.Themes[
+						OrionLib.SelectedTheme
+					].Slider,
+					0,
+					5
+				), {
 					Size = UDim2.new(1, -24, 0, 26),
 					Position = UDim2.new(0, 12, 0, 30),
 					BackgroundTransparency = 0.9
 				}), {
 					SetProps(MakeElement("Stroke"), {
-						Color = SliderConfig.Color
+						Color = CustomSliderColor
+							or OrionLib.Themes[
+								OrionLib.SelectedTheme
+							].Slider
 					}),
 					AddThemeObject(SetProps(MakeElement("Label", "value", 13), {
 						Size = UDim2.new(1, -12, 0, 14),
@@ -2086,14 +2217,16 @@ end)
 
                 RegisterAnimatedElement(SliderFrame)
 
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Slider",
 						Name = SliderConfig.Name,
 						Tab = TabConfig.Name,
 						Config = SliderConfig,
-                        Control = Slider,
+						Control = Slider,
 						Object = SliderFrame,
 						Parent = ItemParent,
 						Create = function(parent)
@@ -2107,9 +2240,19 @@ end)
 
 							return GetElements(parent):AddSlider(cfg)
 						end
-					})
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
 				end
 
+				AddConnection(Click.MouseButton2Click, function()
+					if not SearchEntry then
+						return
+					end
+                end)
 				SliderBar.InputBegan:Connect(function(Input)
 					if Input.UserInputType == Enum.UserInputType.MouseButton1 then 
 						Dragging = true 
@@ -2218,9 +2361,11 @@ end)
 
 				RegisterAnimatedElement(DropdownFrame)
 
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Dropdown",
 						Name = DropdownConfig.Name,
 						Tab = TabConfig.Name,
@@ -2239,9 +2384,19 @@ end)
 
 							return GetElements(parent):AddDropdown(cfg)
 						end
-					})
-				end            
+					}
 
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
+				end
+
+				AddConnection(Click.MouseButton2Click, function()
+					if not SearchEntry then
+						return
+					end   
+                end)
 				AddConnection(DropdownList:GetPropertyChangedSignal("AbsoluteContentSize"), function()
 					DropdownContainer.CanvasSize = UDim2.new(0, 0, 0, DropdownList.AbsoluteContentSize.Y)
 				end)  
@@ -2380,34 +2535,49 @@ end)
 					Click
 				}), "Second")
                 RegisterAnimatedElement(BindFrame)
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Bind",
 						Name = BindConfig.Name,
 						Tab = TabConfig.Name,
 						Config = BindConfig,
-                        Control = Bind,
+						Control = Bind,
 						Object = BindFrame,
 						Parent = ItemParent,
-                        Create = function(parent)
-                            local cfg = table.clone(BindConfig)
+						Create = function(parent)
+							local cfg = table.clone(BindConfig)
 
-                            cfg.Default = Bind.Value
+							cfg.Default = Bind.Value
 
-                            local SearchBind = GetElements(parent):AddBind(cfg)
+							local SearchBind =
+								GetElements(parent):AddBind(cfg)
 
-                            local OriginalSet = SearchBind.Set
+							local OriginalSet =
+								SearchBind.Set
 
-                            function SearchBind:Set(Key)
-                                Bind:Set(Key)
-                                OriginalSet(self, Key)
-                            end
+							function SearchBind:Set(Key)
+								Bind:Set(Key)
+								OriginalSet(self, Key)
+							end
 
-                            return SearchBind
-                        end
-					})
+							return SearchBind
+						end
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
 				end
+
+				AddConnection(Click.MouseButton2Click, function()
+					if not SearchEntry then
+						return
+					end
+                end)
 
 				AddConnection(BindBox.Value:GetPropertyChangedSignal("Text"), function()
 					--BindBox.Size = UDim2.new(0, BindBox.Value.TextBounds.X + 16, 0, 24)
@@ -2555,29 +2725,43 @@ end)
                     Textbox.Value = TextboxActual.Text
                 end)
                 RegisterAnimatedElement(TextboxFrame)
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
-                        Type = "Textbox",
-                        Name = TextboxConfig.Name,
-                        Tab = TabConfig.Name,
-                        Config = TextboxConfig,
-                        Control = Textbox,
-                        Object = TextboxFrame,
-                        Parent = ItemParent,
-                        Create = function(parent)
-                            local cfg = table.clone(TextboxConfig)
+					SearchEntry = {
+						Type = "Textbox",
+						Name = TextboxConfig.Name,
+						Tab = TabConfig.Name,
+						Config = TextboxConfig,
+						Control = Textbox,
+						Object = TextboxFrame,
+						Parent = ItemParent,
+						Create = function(parent)
+							local cfg = table.clone(TextboxConfig)
 
-                            cfg.Default = Textbox.Value
+							cfg.Default = Textbox.Value
 
-                            cfg.Callback = function(value)
-                                Textbox:Set(value)
-                            end
+							cfg.Callback = function(value)
+								Textbox:Set(value)
+							end
 
-                            return GetElements(parent):AddTextbox(cfg)
-                        end
-                    })
-                end
+							return GetElements(parent):AddTextbox(cfg)
+						end
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
+				end
+
+				AddConnection(Click.MouseButton2Click, function()
+					if not SearchEntry then
+						return
+					end
+                end)
+
 				AddConnection(TextboxActual:GetPropertyChangedSignal("Text"), function()
 					--TextContainer.Size = UDim2.new(0, TextboxActual.TextBounds.X + 16, 0, 24)
 					TweenService:Create(TextContainer, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = UDim2.new(0, TextboxActual.TextBounds.X + 16, 0, 24)}):Play()
@@ -2716,30 +2900,39 @@ end)
 					AddThemeObject(MakeElement("Stroke"), "Stroke"),
 				}), "Second")
                 RegisterAnimatedElement(ColorpickerFrame)
+				local SearchEntry
+
 				if ItemParent ~= OrionLib.SearchResultsContainer
 				and ItemParent.Parent ~= OrionLib.SearchResultsContainer then
-					table.insert(OrionLib.SearchIndex, {
+					SearchEntry = {
 						Type = "Colorpicker",
 						Name = ColorpickerConfig.Name,
 						Tab = TabConfig.Name,
 						Config = ColorpickerConfig,
-                        Control = Colorpicker,
+						Control = Colorpicker,
 						Object = ColorpickerFrame,
 						Parent = ItemParent,
-                        Create = function(parent)
-                            local cfg = table.clone(ColorpickerConfig)
+						Create = function(parent)
+							local cfg = table.clone(ColorpickerConfig)
 
-                            cfg.Default = Colorpicker.Value
+							cfg.Default = Colorpicker.Value
 
-                            cfg.Callback = function(color)
-                                Colorpicker:Set(color)
-                                ColorpickerConfig.Callback(color)
-                            end
+							cfg.Callback = function(color)
+								Colorpicker:Set(color)
+								ColorpickerConfig.Callback(color)
+							end
 
-                            return GetElements(parent):AddColorpicker(cfg)
-                        end
-					})
+							return GetElements(parent):AddColorpicker(cfg)
+						end
+					}
+
+					table.insert(
+						OrionLib.SearchIndex,
+						SearchEntry
+					)
 				end
+
+
 
 				AddConnection(Click.MouseButton1Click, function()
 					Colorpicker.Toggled = not Colorpicker.Toggled
