@@ -21,8 +21,8 @@ local OrionLib = {
 			Text = Color3.fromRGB(240, 240, 240),
 			TextDark = Color3.fromRGB(150, 150, 150),
 
-			CloseButton = Color3.fromRGB(255, 75, 75),
-			MinimizeButton = Color3.fromRGB(255, 220, 0),
+			CloseButton = Color3.fromRGB(255, 255, 255),
+			MinimizeButton = Color3.fromRGB(255, 255, 255),
 
 			Toggle = Color3.fromRGB(9, 99, 195),
 			Slider = Color3.fromRGB(9, 149, 98),
