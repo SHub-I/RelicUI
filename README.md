@@ -5,16 +5,11 @@ A modern Roblox UI library focused on flexibility, customization, and clean desi
 ## Features
 
 - Modern sidebar layout
-- Tabs & Sections
-- Buttons, Toggles, Sliders
-- Dropdowns, Keybinds, Textboxes
-- Colorpickers
-- Notifications & Popups
 - Theme system
 - Config saving
 - Runtime element API
 - Custom components
-- Compatibility layer for Rayfield, Fluent, Orion and Kavo
+- Compatibility layer for Rayfield, Fluent, Orion and Kavo coming soon. Half-implemented.
 
 ## Example
 
@@ -80,4 +75,4 @@ This project is a collaboration between AI-assisted development and human creati
 ### Icons
 
 Lucide/Feather icons provided by:
-https://github.com/evoincorp/lucideblox
+https://lucide.dev/icons/
