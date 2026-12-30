@@ -14,7 +14,7 @@ A modern Roblox UI library focused on flexibility, customization, and clean desi
 ## Example
 
 ```lua
-local Relic = loadstring(game:HttpGet("YOUR_URL"))()
+local Relic = loadstring(game:HttpGet("https://raw.githubusercontent.com/SHub-I/RelicUI/refs/heads/main/source.lua"))()
 
 local Window = Relic:MakeWindow({
     Name = "Relic Demo",
