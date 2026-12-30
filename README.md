@@ -62,6 +62,12 @@ Relic:SetStyle("Casual")
 Relic:SetStyle("Square")
 ```
 
+![Normal Theme](<img width="850" height="442" alt="image" src="https://github.com/user-attachments/assets/e620b2c2-0145-4e23-a6dd-5289838a9c86" />
+
+![Aurora Theme]<img width="883" height="462" alt="image" src="https://github.com/user-attachments/assets/5938de4e-56a6-48d3-b8bd-0f31090b4cd4" />
+
+
+
 ## Credits
 
 ### Development
